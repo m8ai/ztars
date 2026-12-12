@@ -9,7 +9,7 @@ ztars zeigt dir den Sternenhimmel so, wie er gerade über deinem Standort steht.
 ## Funktionen
 
 - **Dein Himmel, jetzt:** über 5.000 Sterne (alles, was man mit bloßem Auge sieht), berechnet für deinen Standort und die aktuelle Uhrzeit
-- **Sternbilder:** alle 88 mit Linien und deutschen Namen, ein- und ausblendbar
+- **Sternbilder:** alle 88 mit deutschen Namen – wahlweise als **Linien** oder als **Figuren** (gezeichnete Bilder wie Bär, Löwe, Jäger). Der Knopf in der Leiste wechselt Linien → Figuren → Aus. Im Linien-Modus erscheint beim Antippen die Figur des gewählten Sternbilds.
 - **Sonne, Mond und Planeten:** Die Positionen werden live berechnet, der Mond mit seiner aktuellen Phase
 - **Nebel & Galaxien:** alle 110 Messier-Objekte, zum Beispiel die Andromeda-Galaxie, der Orionnebel und die Plejaden
 - **Erklärungen:** zu jedem Objekt eine Info-Karte mit „Für Kinder“ und „Mehr wissen“. Dort steht auch, ob das Objekt gerade zu sehen ist und wann es auf- oder untergeht.
@@ -56,16 +56,20 @@ js/orientation.js       Handy-Modus (DeviceOrientation, Kompass)
 js/app.js               Bedienung, Info-Karten, Zeitreise, Einstellungen
 js/data/sky-data.js     Sterne, Sternbilder, Messier-Objekte, Milchstraße (generiert)
 js/data/texts.js        eigene deutsche Erklärtexte
+js/data/figures.js      Ankerpunkte der Sternbild-Figuren (generiert)
 assets/                 App-Icon
+assets/figures/         Sternbild-Figuren (WebP)
 tools/build-data.mjs    Skript, das sky-data.js aus den Rohdaten erzeugt
+tools/build-figures.py  Skript, das die Figuren aus Stellarium aufbereitet
 ```
 
 ## Daten & Genauigkeit
 
 - Sterne, Sternbildlinien, Grenzen und Messier-Katalog stammen aus [d3-celestial](https://github.com/ofrohn/d3-celestial) von Olaf Frohn (BSD-3-Clause), auf Basis von Hipparcos und dem Yale Bright Star Catalogue.
+- Die Sternbild-Figuren sind Illustrationen von Johan Meuris aus [Stellarium](https://github.com/Stellarium/stellarium) (Free Art License 1.3), eingefärbt und über je drei Ankersterne an den Himmel gelegt.
 - Die Planetenpositionen werden mit den Bahnelementen von E. M. Standish (JPL) berechnet, der Mond mit einer gekürzten Reihe nach J. Meeus. Die Genauigkeit liegt bei Bruchteilen eines Grades und reicht damit gut für eine Himmelskarte. Die Planetenformeln gelten für 1800–2050.
 - Die Präzession der Erdachse wird berücksichtigt, Lichtbrechung am Horizont nicht.
 
 ## Lizenz
 
-Sterndaten: BSD-3-Clause (d3-celestial). Für App-Code und Texte ist noch keine Lizenz festgelegt.
+Sterndaten: BSD-3-Clause (d3-celestial). Sternbild-Figuren: Free Art License 1.3 (siehe `assets/figures/LIZENZ.md`). Für App-Code und Texte ist noch keine Lizenz festgelegt.

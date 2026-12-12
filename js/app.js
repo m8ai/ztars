@@ -9,7 +9,7 @@
   const KEY = 'ztars.v1';
   const DEFAULTS = {
     lat: 51.16, lon: 10.45, place: 'Deutschland (Mitte)', placeSet: false,
-    opts: { lines: true, starNames: true, conNames: true, milky: true, dso: true, ground: false, red: false, magLimit: 6 },
+    opts: { lines: true, figures: false, starNames: true, conNames: true, milky: true, dso: true, ground: false, red: false, magLimit: 6 },
     found: [], tab: 'k', hintSeen: false
   };
   let store;
@@ -338,10 +338,18 @@
   });
 
   // ---------- Werkzeugleiste
+  // Sternbilder: Linien -> Figuren -> Aus -> Linien …
+  const conStyle = () => store.opts.figures ? 'figures' : store.opts.lines ? 'lines' : 'off';
+  function setConStyle(v) {
+    store.opts.lines = v !== 'off'; store.opts.figures = v === 'figures';
+    save(); syncTools(); dirty = true;
+  }
   $('btnLines').addEventListener('click', () => {
-    store.opts.lines = !store.opts.lines; save(); syncTools(); dirty = true;
-    toast(store.opts.lines ? 'Sternbilder werden angezeigt' : 'Sternbilder ausgeblendet');
+    const next = { lines: 'figures', figures: 'off', off: 'lines' }[conStyle()];
+    setConStyle(next);
+    toast({ lines: 'Sternbilder als Linien', figures: 'Sternbilder als Figuren 🐻', off: 'Sternbilder ausgeblendet' }[next]);
   });
+  $('conStyle').addEventListener('change', e => setConStyle(e.target.value));
   $('btnSearch').addEventListener('click', () => { if (isOpen('searchPanel')) closePanel('searchPanel'); else { renderResults(); openPanel('searchPanel'); } });
   $('btnTime').addEventListener('click', () => { if (isOpen('timeSheet')) closePanel('timeSheet'); else { syncTimeInput(); openPanel('timeSheet'); } });
   $('btnTimePill').addEventListener('click', () => { syncTimeInput(); openPanel('timeSheet'); });
@@ -366,8 +374,11 @@
   }
   O.onUpdate = () => { S.view.f = O.f; S.view.u = O.u; dirty = true; };
   function syncTools() {
-    $('btnLines').classList.toggle('active', store.opts.lines);
-    $('btnLines').setAttribute('aria-pressed', String(store.opts.lines));
+    const v = conStyle();
+    $('btnLines').classList.toggle('active', v !== 'off');
+    $('btnLines').setAttribute('aria-pressed', String(v !== 'off'));
+    $('linesLabel').textContent = v === 'figures' ? 'Figuren' : v === 'lines' ? 'Linien' : 'Sternbilder';
+    if ($('conStyle')) $('conStyle').value = v;
   }
 
   let hintT;
@@ -516,6 +527,7 @@
 
   // ---------- Start
   S.init(canvas);
+  S.onImageLoad = () => { dirty = true; };
   applyRed(); syncTools(); syncSettings();
   // Anfangsblick: Richtung Süden, oder Norden auf der Südhalbkugel
   S.view.az = store.lat >= 0 ? 180 : 0;

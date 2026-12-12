@@ -84,6 +84,57 @@
     return t < 0.5 ? mix(night, twi, t * 2) : mix(twi, day, (t - 0.5) * 2);
   }
 
+  // ---------- Sternbild-Figuren (Illustrationen, per Ankersterne aufs Himmelsbild gelegt)
+  S.figImgs = {};
+  S.onImageLoad = null;
+  S.loadFigures = (only) => {
+    if (!Z.FIGURES) return;
+    for (const fg of Z.FIGURES) {
+      if (S.figImgs[fg.con] || (only && fg.con !== only)) continue;
+      const img = new Image();
+      img.decoding = 'async';
+      img.onload = () => { img.ready = true; if (S.onImageLoad) S.onImageLoad(); };
+      img.src = 'assets/figures/' + fg.f;
+      S.figImgs[fg.con] = img;
+    }
+  };
+  function drawFigures(ctx, M, selCon, onlySel) {
+    const p = [0, 0, 0], lim = Math.max(S.W, S.H) * 4;
+    for (const fg of Z.FIGURES) {
+      if (onlySel && fg.con !== selCon) continue;
+      const img = S.figImgs[fg.con];
+      if (!img || !img.ready) continue;
+      const pts = [];
+      let ok = true;
+      for (const an of fg.a) {
+        const v = A.vecFromRaDec(an[2], an[3]);
+        const cx = M[0] * v[0] + M[1] * v[1] + M[2] * v[2], cy = M[3] * v[0] + M[4] * v[1] + M[5] * v[2], cz = M[6] * v[0] + M[7] * v[1] + M[8] * v[2];
+        if (cz < 0.15 || !proj(cx, cy, cz, p)) { ok = false; break; }
+        pts.push([an[0], an[1], p[0], p[1]]);
+      }
+      if (!ok) continue;
+      // affine Abbildung Bild (u,v) -> Bildschirm (x,y) aus drei Ankerpunkten
+      const [[u0, v0, x0, y0], [u1, v1, x1, y1], [u2, v2, x2, y2]] = pts;
+      const det = (u1 - u0) * (v2 - v0) - (u2 - u0) * (v1 - v0);
+      if (Math.abs(det) < 1e-6) continue;
+      const a = ((x1 - x0) * (v2 - v0) - (x2 - x0) * (v1 - v0)) / det;
+      const c = ((x2 - x0) * (u1 - u0) - (x1 - x0) * (u2 - u0)) / det;
+      const b = ((y1 - y0) * (v2 - v0) - (y2 - y0) * (v1 - v0)) / det;
+      const d = ((y2 - y0) * (u1 - u0) - (y1 - y0) * (u2 - u0)) / det;
+      const e = x0 - a * u0 - c * v0, f = y0 - b * u0 - d * v0;
+      // grob prüfen, ob das Bild sichtbar ist und nicht riesig verzerrt
+      const cs = [[0, 0], [fg.w, 0], [0, fg.h], [fg.w, fg.h]].map(([u, v]) => [a * u + c * v + e, b * u + d * v + f]);
+      const xs = cs.map(q => q[0]), ys = cs.map(q => q[1]);
+      if (Math.max(...xs) < 0 || Math.min(...xs) > S.W || Math.max(...ys) < 0 || Math.min(...ys) > S.H) continue;
+      if (Math.max(...xs) - Math.min(...xs) > lim || Math.max(...ys) - Math.min(...ys) > lim) continue;
+      ctx.globalAlpha = fg.con === selCon ? 0.85 : selCon ? 0.28 : 0.42;
+      ctx.setTransform(S.dpr * a, S.dpr * b, S.dpr * c, S.dpr * d, S.dpr * e, S.dpr * f);
+      ctx.drawImage(img, 0, 0, fg.w, fg.h);
+    }
+    ctx.setTransform(S.dpr, 0, 0, S.dpr, 0, 0);
+    ctx.globalAlpha = 1;
+  }
+
   /**
    * Zeichnet den Himmel.
    * st: Zustand aus Astro.state, o: Optionen, sel: ausgewähltes Objekt
@@ -133,15 +184,23 @@
       ctx.drawImage(S.mwCanvas, 0, 0, W, H); ctx.restore();
     }
 
-    // ---------- Sternbildlinien
     const selCon = sel && sel.cat === 'con' ? sel.con.id : null;
+
+    // ---------- Sternbild-Figuren
+    // Figuren-Modus: alle Figuren; sonst nur die Figur des gewählten Sternbilds
+    if (Z.FIGURES && (o.figures || selCon)) {
+      S.loadFigures(o.figures ? null : selCon);
+      drawFigures(ctx, M, selCon, !o.figures);
+    }
+
+    // ---------- Sternbildlinien
     const maxSeg = Math.max(W, H) * 0.9;
     if (o.lines || selCon) {
       ctx.lineCap = 'round';
       for (const c of Z.CONS) {
         const hi = c.id === selCon;
         if (!o.lines && !hi) continue;
-        ctx.strokeStyle = hi ? 'rgba(255,212,121,0.9)' : 'rgba(122,167,255,0.38)';
+        ctx.strokeStyle = hi ? 'rgba(255,212,121,0.9)' : o.figures ? 'rgba(200,220,255,0.5)' : 'rgba(122,167,255,0.38)';
         ctx.lineWidth = hi ? 2.2 : 1.1;
         ctx.beginPath();
         for (const l of c.l) {
